@@ -154,7 +154,7 @@
               :key="placement.body"
               class="placement-point"
               :class="{ chosen: selected === placement.body }"
-              @click="showChrome && (selected = placement.body)"
+              @click="selectPoint($event, placement)"
             >
               <circle
                 class="placement-hit"
@@ -249,7 +249,7 @@ const houseLabelRadius = 35
 const placementRadius = 126
 const placementDegreeRadius = 102
 const aspectRadius = 92
-const defaultHoverText = 'Tap a planet or aspect, or choose one below.'
+const defaultHoverText = 'Tap a planet or aspect. Tap again to cycle through overlapping planets.'
 const selected = ref('')
 watch(() => props.placements, () => { selected.value = '' })
 const reading = computed(() => {
@@ -449,6 +449,18 @@ const placementPoints = computed(() =>
     }
   })
 )
+
+function selectPoint(event, placement) {
+  if (!props.showChrome) return
+  // Work in viewBox units so the hit radius matches the SVG at any scale.
+  const matrix = event.currentTarget.getScreenCTM()
+  const tap = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+  const distance = ({ point }) => Math.hypot(point.x - tap.x, point.y - tap.y)
+  const hits = placementPoints.value.filter(point => distance(point) <= 12)
+    .sort((a, b) => distance(a) - distance(b))
+  const index = hits.findIndex(point => point.body === selected.value)
+  selected.value = hits.length ? hits[(index + 1) % hits.length].body : placement.body
+}
 
 const placementLookup = computed(() =>
   new Map(props.placements.map((placement) => [placement.body, placement]))

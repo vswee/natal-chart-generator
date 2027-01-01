@@ -1,4 +1,4 @@
-import { cpSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync, cpSync, existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
@@ -26,8 +26,14 @@ function copySwissEphAssets() {
 
       try {
         cpSync(source, target, { recursive: true })
+        const assets = readdirSync(resolve(__dirname,outDir,'assets'))
+        const shell = ['/', '/site.webmanifest','/android-chrome-192x192.png','/android-chrome-512x512.png',
+          ...assets.filter(name => /^(index-|SkyPlanner-).*\.(js|css)$/.test(name)).map(name=>'/assets/'+name)]
+        const worker = readFileSync(resolve(__dirname,'scripts/offline-worker.js'),'utf8')
+        writeFileSync(resolve(__dirname,outDir,'sw.js'),
+          'const CACHE="flat18-shell-'+Date.now()+'", SHELL='+JSON.stringify(shell)+';\n'+worker)
       } catch (error) {
-        this.warn(`Failed to copy SwissEph WASM assets: ${error}`)
+        this.error(`Failed to build offline assets: ${error}`)
       }
     }
   }

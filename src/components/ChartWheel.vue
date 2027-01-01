@@ -30,6 +30,22 @@
         </div>
       </div>
 
+      <div v-if="showChrome" class="wheel-tools">
+        <button class="subtle-button" @click="expanded=true;full.showModal()">Full screen</button>
+        <dialog ref="full" class="full-wheel" @close="expanded=false;zoom=1">
+          <div class="wheel-tools">
+            <button class="subtle-button" aria-label="Zoom out" :disabled="zoom<=1" @click="zoom-=0.5">−</button>
+            <span>{{ zoom*100 }}%</span>
+            <button class="subtle-button" aria-label="Zoom in" :disabled="zoom>=3" @click="zoom+=0.5">+</button>
+            <button class="button" @click="full.close()">Close</button>
+          </div>
+          <div class="zoom-area">
+            <ChartWheel v-if="expanded" :show-chrome="false" embedded :style="{width:zoom*100+'%'}"
+              :placements="placements" :aspects="aspects" :cusps="cusps" @pick="selected=$event" />
+          </div>
+          <p aria-live="polite">{{ reading || 'Select a planet or line to see its meaning.' }}</p>
+        </dialog>
+      </div>
       <div class="chart-wheel-wrap">
         <svg
           :class="['chart-wheel', `chart-wheel--${variant}`]"
@@ -141,7 +157,7 @@
                 :y1="aspect.from.y"
                 :x2="aspect.to.x"
                 :y2="aspect.to.y"
-                @click="showChrome && (selected = aspect.id)"
+                @click="pick(aspect.id)"
                 @mouseenter="setHover(aspect.title)"
                 @mouseleave="clearHover"
               />
@@ -250,7 +266,16 @@ const placementRadius = 126
 const placementDegreeRadius = 102
 const aspectRadius = 92
 const defaultHoverText = 'Tap a planet or aspect. Tap again to cycle through overlapping planets.'
+const emit = defineEmits(['pick'])
+const full = ref(null)
+const expanded = ref(false)
+const zoom = ref(1)
 const selected = ref('')
+function pick(id) {
+  if (props.decorative) return
+  selected.value = id
+  emit('pick',id)
+}
 watch(() => props.placements, () => { selected.value = '' })
 const reading = computed(() => {
   const block = props.interpretations.find(item => item.id.replaceAll(':', '-') === selected.value ||
@@ -451,7 +476,7 @@ const placementPoints = computed(() =>
 )
 
 function selectPoint(event, placement) {
-  if (!props.showChrome) return
+  if (props.decorative) return
   // Work in viewBox units so the hit radius matches the SVG at any scale.
   const matrix = event.currentTarget.getScreenCTM()
   const tap = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
@@ -459,7 +484,7 @@ function selectPoint(event, placement) {
   const hits = placementPoints.value.filter(point => distance(point) <= 12)
     .sort((a, b) => distance(a) - distance(b))
   const index = hits.findIndex(point => point.body === selected.value)
-  selected.value = hits.length ? hits[(index + 1) % hits.length].body : placement.body
+  pick(hits.length ? hits[(index + 1) % hits.length].body : placement.body)
 }
 
 const placementLookup = computed(() =>
@@ -515,4 +540,9 @@ function setHouseHover(house) {
 .wheel-reading { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
 .wheel-reading select { width: 100%; min-width: 0; }
 .chosen .placement-hit { stroke: currentColor; fill: #f9df96; }
+.wheel-tools {display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}
+.full-wheel {width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:14px;border:0;background:#fafaf8;color:#171714}
+.zoom-area {overflow:auto;max-height:70dvh;overscroll-behavior:contain;margin-bottom:12px}
+.zoom-area :deep(.chart-wheel) {width:100%;height:auto}
+.zoom-area :deep(.chart-wheel-wrap) {padding:0}
 </style>

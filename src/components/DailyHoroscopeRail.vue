@@ -25,7 +25,7 @@
             :aspects="chart.aspects" :cusps="chart.houseCusps" />
         </div>
 
-        <article aria-live="polite" class="daily-horoscope-card daily-horoscope-card--featured">
+        <article @touchstart.passive="startSwipe" @touchend.passive="finishSwipe" aria-live="polite" class="daily-horoscope-card daily-horoscope-card--featured">
           <div class="daily-horoscope-card-head">
             <div>
               <p class="daily-horoscope-day">{{ featuredCard.dayLabel }}</p>
@@ -37,6 +37,16 @@
 
           <p class="daily-horoscope-copy">{{ featuredCard.copy }}</p>
 
+          <p v-if="featuredCard.contacts.length" class="section-copy"><strong>Try this</strong> · {{ prompt }}</p>
+          <details>
+            <summary>Why this reading?</summary>
+            <p v-if="!featuredCard.contacts.length">No close priority aspect. This reading follows the Moon’s sign.</p>
+            <p v-for="a in featuredCard.contacts" :key="a.bodyB">
+              Transiting {{ a.bodyA }} · {{ a.type }} · natal {{ a.bodyB }} · {{ a.orb }}° from exact
+            </p>
+            <small>We highlight up to two contacts within 5° at the refresh time on the selected day. Open Forecast for peak times.</small>
+          </details>
+          <ReadingCard kind="horoscope" :title="featuredCard.dateLabel+' · '+featuredCard.headline" :body="featuredCard.copy" :name="profileIdentity.nickname" />
           <div v-if="chipItems(featuredCard).length" class="daily-horoscope-footer">
             <span v-for="chip in chipItems(featuredCard)" :key="chip.key"
               :class="['daily-horoscope-chip', chip.type ? `daily-horoscope-chip--${chip.type}` : '']">
@@ -75,6 +85,8 @@
 </template>
 
 <script setup>
+import ReadingCard from './ReadingCard.vue'
+defineExpose({showToday: () => { activeKey.value = 'today' }})
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import AstroGlyph from './AstroGlyph.vue'
 import CoStarStyleChartWheel from './CoStarStyleChartWheel.vue'
@@ -109,7 +121,29 @@ const idealMatchButtonBusy = ref(false)
 const idealMatchStateBusy = computed(() => idealMatchButtonBusy.value || props.idealMatchLoading)
 
 const activeKey = ref('today')
+const prompt = computed(() => ({
+  sun: 'Make time for a project you chose for yourself.',
+  moon: 'Name one thing that would make your day more comfortable.',
+  venus: 'Tell someone exactly what you appreciated about them.',
+  mercury: 'Ask a follow-up question before drawing a conclusion.',
+  mars: 'Give one unfinished task ten minutes of focused attention.',
+  mc: 'Write down one thing you want your next project to teach you.',
+  asc: 'Introduce yourself to someone you usually pass by.',
+  saturn: 'Decide which commitment can wait until next week.'
+}[featuredCard.value?.contacts[0]?.bodyB] || 'Write down one assumption you would like to revisit.'))
 
+let origin
+function startSwipe(event) {
+  origin = event.touches.length === 1 ? event.touches[0] : null
+}
+function finishSwipe(event) {
+  if (!origin || event.touches.length) return
+  const dx = event.changedTouches[0].clientX - origin.clientX
+  const dy = event.changedTouches[0].clientY - origin.clientY
+  if (Math.abs(dx) < Math.max(55, Math.abs(dy)*2)) return
+  const i = props.cards.findIndex(card => card.key === activeKey.value)
+  activeKey.value = props.cards[i - Math.sign(dx)]?.key || activeKey.value
+}
 function clearIdealMatchBusy() {
   idealMatchButtonBusy.value = false
 }

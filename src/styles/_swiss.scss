@@ -992,6 +992,45 @@ a {
     padding: 20px;
   }
 
+  .birth-form-main,
+  .birth-form-fields,
+  .birth-form-fields > .field,
+  .birth-form-fields > .row-2,
+  .birth-form-fields > .advanced-toggle-row,
+  .birth-form-fields > .advanced-section {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .birth-form-fields {
+    padding: 0;
+  }
+
+  .birth-form-fields .input,
+  .birth-form-fields .select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .birth-form-fields input[type='date'],
+  .birth-form-fields input[type='time'] {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .birth-form-actions {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .birth-form-actions .button,
+  .birth-form-actions .subtle-button {
+    width: 100%;
+    max-width: none;
+  }
+
   .row-2,
   .row-flex-2 {
     grid-template-columns: 1fr;
@@ -999,5 +1038,34 @@ a {
 
   .seo-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+.modal-overlay .modal-card {
+  max-height: 94dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.app-header:has(.profile-menu) {
+  position: relative;
+  z-index: 20;
+}
+
+.profile-menu {
+  max-height: 75dvh;
+  overflow: auto;
+}
+
+@media (max-width: 720px) {
+  .app-shell:has(nav[aria-label="Chart navigation"]) {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .profile-dock .profile-menu {
+    position: fixed;
+    inset: 12px 12px auto;
+    width: auto;
+    max-height: calc(100dvh - 100px);
   }
 }

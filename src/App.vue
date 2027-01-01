@@ -33,7 +33,7 @@
           </p>
           <p class="profile-menu-note profile-menu-note--strong">
             Share a link if you want to move this saved profile to another device. Anyone who opens the URL will be
-            able to import the same locally stored data.
+            able to import your birth details and chart.
           </p>
 
           <div v-if="profileIdentity" class="profile-card">
@@ -98,6 +98,8 @@
             <div class="profile-cache-file">{{ storedShareMedia.fileName }}</div>
           </div>
 
+          <ProfileShelf v-if="storedProfileRecord" :record="storedProfileRecord" @load="loadCopy" />
+          <p class="profile-menu-note">Install from your browser menu or choose Share → Add to Home Screen. Reopen online once before offline use.</p>
           <div class="profile-menu-actions">
             <button class="button profile-share-button" type="button" @click="openShareProfileModal">
               <IconShare3 :size="16" stroke-width="2" />
@@ -105,7 +107,7 @@
             </button>
             <button :class="['button', 'profile-reset-button', { 'is-armed': isProfileResetArmed }]" type="button"
               :aria-pressed="isProfileResetArmed" @click="handleProfileResetClick">
-              {{ isProfileResetArmed ? 'Are you sure? Clear data' : 'Delete data and reset' }}
+              {{ isProfileResetArmed ? 'Clear all charts, copies and journals?' : 'Delete data and reset' }}
             </button>
           </div>
         </div>
@@ -113,6 +115,7 @@
 
     </header>
 
+    <ChartNav v-if="chart" @go="navigate" />
     <div :class="['layout', { 'has-chart': chart, 'is-empty': !chart }]">
       <div class="stack">
         <BirthForm :loading="loading" :error="error" :resolved-location="resolvedLocation"
@@ -129,18 +132,22 @@
             </div>
           </div>
           <p v-else-if="chart.meta.timeAccuracy === 'approximate'" class="note">Approximate birth time · Your rising sign, houses and Moon placement may change with the exact time.</p>
-          <DailyHoroscopeRail :cards="dailyHoroscopeCards" :chart="chart" :profile-identity="profileIdentity"
+          <DailyHoroscopeRail ref="weekRef" :cards="dailyHoroscopeCards" :chart="chart" :profile-identity="profileIdentity"
             :refreshed-at="dailyHoroscopeRefreshedAt" :ideal-match-loading="idealMatchLoading" @go-share="scrollToShareSection"
             @go-advanced="openAdvancedViewFromDaily" @add-partner="openPartnerModal" @see-ideal-match="seeIdealMatch" />
 
+          <details ref="plannerRef" class="panel advanced-accordion" @toggle="plannerReady ||= $event.target.open">
+            <summary class="advanced-accordion-summary">Forecast calendar · Journal{{ chart.meta.timeAccuracy === 'unknown' ? '' : ' · Annual report' }}</summary>
+            <SkyPlanner v-if="plannerReady" :chart="chart" :partner="activePartner" :key="chartKey" />
+          </details>
           <template v-if="chart.meta.timeAccuracy === 'unknown'">
-            <ChartWheel :interpretations="chart.interpretations" :placements="chart.placements" :aspects="chart.aspects" :cusps="chart.houseCusps" />
+            <ChartWheel ref="untimedRef" :interpretations="chart.interpretations" :placements="chart.placements" :aspects="chart.aspects" :cusps="chart.houseCusps" />
             <PlacementTable :placements="chart.placements" />
             <InterpretationPanel :items="chart.interpretations" />
             <AspectList :aspects="chart.aspects" />
           </template>
           <template v-else>
-          <SimplifiedChart ref="simplifiedChartRef" :chart="chart" :current-transits="currentTransits"
+          <SimplifiedChart :key="chartKey" ref="simplifiedChartRef" :chart="chart" :current-transits="currentTransits"
             :partner-reports="partnerReports" :resolved-location="resolvedLocation" :ideal-match-loading="idealMatchLoading"
             @media-generated="handleMediaGenerated" @add-partner="openPartnerModal" @see-ideal-match="seeIdealMatch"
             @select-partner="selectPartnerChart" @remove-partner="removePartnerChart" />
@@ -341,6 +348,7 @@
                   @remove="removePartnerChart" />
 
                 <div ref="comparisonDetailRef" class="compare-detail">
+                  <ConnectionReading v-if="activePartner" :key="activePartner.id" :aspects="synastryAspects" :name="activePartner.label" />
                   <RelationshipPanel v-if="relationshipReport" :report="relationshipReport"
                     primary-action-label="Add partner" secondary-action-label="Remove partner"
                     :section-badges="compatibilityRelationshipAndYouBadges" @edit="openPartnerModal"
@@ -378,12 +386,10 @@
 
     <section class="seo-section" aria-labelledby="seo-section-title">
       <div class="seo-intro">
-        <p class="simple-kicker">SEO</p>
-        <h2 id="seo-section-title" class="section-title">Birth chart calculator, synastry chart, and natal reading in one page</h2>
+        <p class="simple-kicker">Getting started</p>
+        <h2 id="seo-section-title" class="section-title">Explore your birth chart</h2>
         <p class="section-copy">
-          This app is built to answer the search terms people actually use: free natal chart calculator, birth chart
-          reading, synastry compatibility, and daily transits. It calculates charts in the browser and keeps the page
-          focused on one clear experience instead of forcing users through a multi-page flow.
+          Start with your Sun, Moon and rising sign. Select a planet to explore its meaning, or open the forecast calendar to see how the sky changes throughout the month.
         </p>
       </div>
 
@@ -407,8 +413,7 @@
         <article class="seo-card">
           <h3>Transits and timing</h3>
           <p>
-            See current transits and daily horoscope-style timing so the page can capture both natal chart and current
-            sky searches.
+            Choose a day to see which planets form aspects to your chart and when those contacts peak.
           </p>
         </article>
 
@@ -728,7 +733,7 @@
             </div>
             <h3 class="about-title">Your chart stays local unless you delete it</h3>
             <p class="about-copy">
-              Birth date, birth time, birthplace, chart data, partner charts, nickname, avatar and cached share media
+              Birth details, chart data, partner charts, journal entries, saved copies, nickname, avatar and cached share media
               can be saved to localStorage on this device. Nothing is sent to our servers.
             </p>
             <div class="about-divider" aria-hidden="true"></div>
@@ -789,8 +794,7 @@
         </div>
 
         <p class="modal-copy">
-          This creates a URL that contains the current locally stored profile data on this device. Anyone who opens it
-          will be able to import the same chart and partner data.
+          Anyone with this link can read your birth date, time, location and chart. Partner charts, journal entries and saved copies stay private. For a reading without birth details, save a horoscope image instead.
         </p>
 
         <p v-if="shareProfileError" class="error">
@@ -830,8 +834,11 @@ import {
   IconSparkles,
   IconStars
 } from '@tabler/icons-vue'
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
+import ChartNav from './components/ChartNav.vue'
+import ProfileShelf from './components/ProfileShelf.vue'
+import ConnectionReading from './components/ConnectionReading.vue'
+import { defineAsyncComponent } from 'vue'
+const SkyPlanner = defineAsyncComponent(() => import('./components/SkyPlanner.vue'))
 import BirthForm from './components/BirthForm.vue'
 import SummaryGauges from './components/SummaryGauges.vue'
 import FocusAreas from './components/FocusAreas.vue'
@@ -857,7 +864,7 @@ import worldMap from './assets/img/3-Equirectangular_projection_world_map_withou
 import { toTitleCase } from './utils/zodiac'
 import { buildRelationshipReport } from './utils/relationship'
 import { buildCrossAspects } from './utils/aspects'
-import { buildHoroscopeReading } from './utils/horoscope-reading'
+import { buildHoroscopeCards, createLocalDate } from './utils/weekly-forecast'
 import { buildProfileIdentity, buildProfileNickname } from './utils/profile'
 import {
   buildSharedProfileUrl,
@@ -872,6 +879,38 @@ const loading = ref(false)
 const error = ref('')
 const resolvedLocation = ref(null)
 const chart = ref(null)
+const chartKey = computed(() => JSON.stringify(chart.value?.meta))
+const weekRef = ref(null)
+const untimedRef = ref(null)
+const plannerRef = ref(null)
+const plannerReady = ref(false)
+function loadCopy(record) {
+  isProfileMenuOpen.value = false
+  isAdvancedView.value = false
+  applyImportedProfileRecord(record)
+  navigate('Today')
+}
+async function navigate(target) {
+  if (target === 'Profile') {
+    isProfileMenuOpen.value = true
+    window.scrollTo(0,0)
+    return
+  }
+  if (target === 'Today') weekRef.value?.showToday()
+  if (target === 'Forecast') plannerRef.value.open = true
+  if (target === 'Connections') {
+    if (chart.value.meta.timeAccuracy === 'unknown') return openBirthEditor()
+    isAdvancedView.value = true
+    await nextTick()
+    compatibilityAccordionRef.value.open = true
+  }
+  await nextTick()
+  const element = getElementFromRef({
+    Today: weekRef.value, Forecast: plannerRef.value, Connections: compatibilityAccordionRef.value,
+    'My chart': simplifiedChartRef.value || untimedRef.value
+  }[target])
+  if (element) window.scrollTo({top:window.scrollY+element.getBoundingClientRect().top-75})
+}
 const pdfTarget = ref(null)
 const isDownloading = ref(false)
 const partnerCharts = ref([])
@@ -1019,141 +1058,6 @@ const mapStyle = computed(() => {
   }
 })
 
-function createLocalDate(baseDate, offsetDays) {
-  const next = new Date(baseDate)
-  next.setDate(next.getDate() + offsetDays)
-  return next
-}
-
-function formatShortDay(date) {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      month: 'short',
-      day: 'numeric'
-    }).format(date)
-  } catch (error) {
-    return date.toLocaleDateString()
-  }
-}
-
-function getPlacementSign(chartData, body) {
-  const placements = Array.isArray(chartData?.placements) ? chartData.placements : []
-  const placement = placements.find((item) => item.body === body)
-  return placement?.sign ? toTitleCase(placement.sign) : ''
-}
-
-function normaliseGlyphKey(value) {
-  return String(value || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-}
-
-function buildHoroscopeChips(dayKey, transit, moonSign, retrogrades) {
-  const chips = []
-
-  if (transit?.moon) {
-    const phaseName = transit.moon.phaseName || 'Moon phase'
-    chips.push({
-      key: `${dayKey}-moon-sign`,
-      type: 'moon',
-      iconKind: 'body',
-      icon: 'moon',
-      label: `Moon in ${moonSign}`
-    })
-    chips.push({
-      key: `${dayKey}-moon-phase`,
-      type: 'phase',
-      iconKind: 'phase',
-      icon: normaliseGlyphKey(phaseName),
-      label: phaseName
-    })
-  } else {
-    chips.push({
-      key: `${dayKey}-moon-unavailable`,
-      type: 'moon',
-      iconKind: 'body',
-      icon: 'moon',
-      label: 'Moon data unavailable'
-    })
-  }
-
-  retrogrades.forEach((placement) => {
-    if (!placement?.body) return
-    chips.push({
-      key: `${dayKey}-${placement.body}-retrograde`,
-      type: 'retrograde',
-      iconKind: 'body',
-      icon: placement.body,
-      stateIconKind: 'body',
-      stateIcon: 'retrograde',
-      label: `${toTitleCase(placement.body)} retrograde`
-    })
-  })
-
-  return chips
-}
-
-function buildHoroscopeCopy(chartData, transits) {
-  return buildHoroscopeReading(chartData, transits)
-}
-
-function buildHoroscopeHeadline(dayKey, chartData, transits) {
-  const natalSun = getPlacementSign(chartData, 'sun')
-  const moonSign = transits?.moon?.sign ? toTitleCase(transits.moon.sign) : ''
-  const retrogrades = Array.isArray(transits?.retrogrades) ? transits.retrogrades.length : 0
-
-  const pools = {
-    yesterday: ['Close the loop', 'Trim the drag', 'Leave less open'],
-    today: ['Move with intent', 'Keep it simple', 'Choose the clean path'],
-    tomorrow: ['Make room to shift', 'Trust the turn', 'Let the pace change'],
-    future: ['Hold the wider view', 'Make space for growth', 'Follow the next signal']
-  }
-
-  const seed = `${dayKey}-${natalSun}-${moonSign}-${retrogrades}`
-  const pool = pools[dayKey] || pools.future
-  const index = Array.from(seed).reduce((value, char) => value + char.charCodeAt(0), 0) % pool.length
-  return pool[index]
-}
-
-function buildHoroscopeCards(chartData, transitsList, baseDate) {
-  const labels = [
-    { key: 'yesterday', label: 'Yesterday', offset: -1 },
-    { key: 'today', label: 'Today', offset: 0 },
-    { key: 'tomorrow', label: 'Tomorrow', offset: 1 },
-    ...Array.from({ length: 5 }, (_, index) => ({
-      key: 'future-' + index,
-      label: createLocalDate(baseDate, index + 2).toLocaleDateString('en', { weekday: 'short' }),
-      offset: index + 2
-    }))
-  ]
-
-  return labels.map(({ key, label, offset }) => {
-    const transit = transitsList[offset + 1]
-    const dayDate = createLocalDate(baseDate, offset)
-    const moonSign = transit?.moon?.sign ? toTitleCase(transit.moon.sign) : 'Moon unknown'
-    const retrogrades = Array.isArray(transit?.retrogrades) ? transit.retrogrades : []
-    const retrogradeLabel = retrogrades.length
-      ? `${retrogrades.map((placement) => toTitleCase(placement.body)).join(', ')} retrograde`
-      : ''
-
-    return {
-      key,
-      dayLabel: label,
-      dateLabel: formatShortDay(dayDate),
-      headline: buildHoroscopeHeadline(key, chartData, transit),
-      copy: buildHoroscopeCopy(chartData, transit),
-      moonLabel: transit?.moon
-        ? `Moon in ${moonSign} · ${transit.moon.phaseName}`
-        : 'Moon data unavailable',
-      retrogradeLabel,
-      chips: buildHoroscopeChips(key, transit, moonSign, retrogrades),
-      generatedAt: transit?.generatedAt || baseDate.toISOString()
-    }
-  })
-}
-
 let dailyRefreshToken = 0
 function handleDailyContextRefresh() {
   if (chart.value) {
@@ -1284,6 +1188,7 @@ function applyImportedProfileRecord(record) {
   storedShareMedia.value = nextRecord.shareMedia || null
   savedBirthData.value = nextRecord.birthData || null
   resolvedLocation.value = nextRecord.resolvedLocation || null
+  dailyHoroscopeCards.value = []
   chart.value = nextRecord.chart || null
   partnerCharts.value = Array.isArray(nextRecord.partnerCharts) ? nextRecord.partnerCharts : []
   activePartnerId.value = nextRecord.activePartnerId || partnerCharts.value[0]?.id || ''
@@ -1310,6 +1215,8 @@ function buildCurrentSharePayload() {
   const payload = sanitizeImportedProfileRecord(source)
   if (!payload) return null
   payload.shareMedia = null
+  payload.partnerCharts = []
+  payload.activePartnerId = ''
   return payload
 }
 
@@ -1416,6 +1323,7 @@ function clearSharedProfileFromUrl() {
   if (typeof window === 'undefined') return
   const cleanUrl = new URL(window.location.href)
   cleanUrl.searchParams.delete('profile')
+  if (cleanUrl.hash.startsWith('#profile=')) cleanUrl.hash = ''
   window.history.replaceState({}, document.title, `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`)
 }
 
@@ -1491,6 +1399,12 @@ function openStoredShareMedia() {
 
 function deleteProfileData() {
   clearStoredProfile()
+  dailyRefreshToken++
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key === 'flat18:copies' || key.startsWith('flat18:journal:')) localStorage.removeItem(key)
+    }
+  } catch { window.alert('Browser storage unavailable. Clear site data in browser settings.') }
   isProfileResetArmed.value = false
   storedProfileRecord.value = null
   storedShareMedia.value = null
@@ -1554,6 +1468,7 @@ async function handleSubmit(formData) {
       houseSystem: formData.houseSystem,
       timeZoneOverride: formData.timeZoneOverride
     })
+    dailyHoroscopeCards.value = []
     chart.value = chartData
 
     persistProfileRecord(buildProfileRecord({
@@ -1637,6 +1552,7 @@ async function renderPdfSlice(target, offsetY, width, height, scale) {
 
   try {
     await waitForImages(host)
+    const { default: html2canvas } = await import('html2canvas')
     return await html2canvas(host, {
       scale,
       backgroundColor: '#f5f7fb',
@@ -1660,6 +1576,7 @@ async function downloadPdf() {
   try {
     await nextTick()
 
+    const { jsPDF } = await import('jspdf')
     const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' })
     const pageWidth = pdf.internal.pageSize.getWidth()
     const pageHeight = pdf.internal.pageSize.getHeight()

@@ -107,3 +107,17 @@ This is a public repository that tracks the production app. If you find a bug, o
 Licensed under [GPL-3.0-or-later](./LICENSE).
 
 Swiss Ephemeris is dual-licensed (GPL/commercial). This project uses the GPL route through `swisseph-wasm`.
+
+## Forecasts, profiles and offline use
+
+Forecasts use the device time zone. The calendar samples local noon and brackets major aspect peaks in half-day intervals. Peak times are estimates. A reversal inside an interval can hide a brief contact. Calendar downloads request a 30-minute reminder. Delivery depends on the importing calendar.
+
+Solar returns use the birthplace and the instant the Sun reaches its natal longitude. Secondary progressions use one day per 365.2422 days elapsed. Both require a supplied birth time.
+
+Profile copies and journal entries live in this browser. The journal follows birth date, time and coordinates. Links include the active birth details and chart in the URL fragment, without partner charts, share media, saved copies or journal entries. Reset clears all local charts and journals.
+
+The production build generates a service worker. Load the app and generate a chart online before going offline. Address lookup needs a connection. Export tools load on demand.
+
+## Release tests
+
+Run `npm test` for time zone regressions. Build and serve with `npm run build` and `npm run preview -- --port 4199`. Run `npm run test:release` with Chrome installed. Pass a deployed URL with `npm run test:release -- https://natal-chart.flat18.app/`. Tests use synthetic inputs in a fresh browser context.

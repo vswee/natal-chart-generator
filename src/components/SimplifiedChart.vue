@@ -65,6 +65,7 @@
       </div>
     </div>
 
+    <ChartStory :chart="chart" />
     <div class="simple-core-grid">
       <article v-for="item in coreCards" :key="item.key" class="simple-core-card panel">
         <span class="simple-card-planet" aria-hidden="true">
@@ -295,10 +296,9 @@
 </template>
 
 <script setup>
+import ChartStory from './ChartStory.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { IconShare3, IconSparkles, IconUsers, IconVideo } from '@tabler/icons-vue'
-import { GIFEncoder, applyPalette, quantize } from 'gifenc'
-import html2canvas from 'html2canvas'
 import AstroGlyph from './AstroGlyph.vue'
 import ChartWheel from './ChartWheel.vue'
 import ZodiacIcon from './ZodiacIcon.vue'
@@ -1445,6 +1445,7 @@ async function shareChartGif() {
     const scene = await createChartGifScene(props.chart, renderSize)
     const frameCount = Math.max(2, Math.round((CHART_GIF_DURATION_MS / 1000) * CHART_GIF_FPS))
     const frameDelay = getChartGifFrameDelay()
+    const { GIFEncoder, applyPalette, quantize } = await import('gifenc')
     const gif = GIFEncoder({
       auto: true,
       initialCapacity: CHART_GIF_SIZE * CHART_GIF_SIZE
@@ -1499,6 +1500,7 @@ async function shareStoryImage() {
 
   try {
     await nextTick()
+    const { default: html2canvas } = await import('html2canvas')
     const canvas = await html2canvas(shareCardRef.value, {
       scale: 1,
       backgroundColor: '#f7f1e8',

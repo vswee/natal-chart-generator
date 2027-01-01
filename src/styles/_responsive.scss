@@ -106,7 +106,13 @@
     grid-template-columns: 1fr;
   }
 
-  .birth-date-time-row .field,
+  .birth-form-panel .row-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .birth-form-panel .field,
+  .birth-form-panel .birth-form-fields,
+  .birth-form-panel .birth-form-body,
   .birth-date-time-row .label-row {
     min-width: 0;
   }
@@ -115,10 +121,24 @@
     font-size: 0.78rem;
   }
 
-  .birth-date-time-row .input {
-    min-height: 48px;
-    padding: 0 10px;
-    font-size: 0.92rem;
+  .birth-form-panel .input,
+  .birth-form-panel .select {
+    box-sizing: border-box;
+    width: 100%;
+    min-inline-size: 0;
+    height: 48px;
+    font-size: 16px;
+  }
+
+  // Prevent iOS picker chrome from adding intrinsic width to the field.
+  .birth-date-time-row input:is([type='date'], [type='time']) {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .birth-date-time-row input::-webkit-date-and-time-value {
+    min-width: 0;
+    text-align: left;
   }
 
   .panel-inner {

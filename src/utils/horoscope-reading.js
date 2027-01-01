@@ -135,7 +135,7 @@ function houseFocus(house) {
   return focuses[house]
 }
 
-function getTransitAspects(chart, transits) {
+function getTransitAspects(chart, transits, raw = false) {
   const natalPlacements = Array.isArray(chart?.placements) ? chart.placements : []
   const transitPlacements = (Array.isArray(transits?.placements) ? transits.placements : [])
     .filter((placement) => TRANSIT_BODIES.includes(placement.body))
@@ -159,6 +159,7 @@ function getTransitAspects(chart, transits) {
     if (selected.length === 2) break
   }
 
+  if (raw) return selected
   const groups = new Map()
   for (const aspect of selected) {
     const group = groups.get(aspect.bodyA) || []
@@ -183,4 +184,8 @@ export function buildHoroscopeReading(chart, transits) {
     return `The Moon in ${toTitleCase(moonSign)} brings focus to ${moonCue}. Give yourself room to notice what feels supportive before committing to a plan.`
   }
   return 'Use today to notice which parts of your chart feel most active, and choose one practical step that supports what matters to you.'
+}
+
+export function readingContacts(chart, transits) {
+  return getTransitAspects(chart, transits, true)
 }

@@ -96,7 +96,7 @@ export function decodeSharedProfilePayload(token) {
 export function extractSharedProfileTokenFromUrl(url = window.location.href) {
   try {
     const parsedUrl = new URL(url)
-    return parsedUrl.searchParams.get(SHARE_PARAM_KEY) || ''
+    return new URLSearchParams(parsedUrl.hash.slice(1)).get(SHARE_PARAM_KEY) || parsedUrl.searchParams.get(SHARE_PARAM_KEY) || ''
   } catch (error) {
     return ''
   }
@@ -107,6 +107,7 @@ export function buildSharedProfileUrl(payload, baseUrl = window.location.href) {
   if (!token) return ''
 
   const parsedUrl = new URL(baseUrl)
-  parsedUrl.searchParams.set(SHARE_PARAM_KEY, token)
+  parsedUrl.searchParams.delete(SHARE_PARAM_KEY)
+  parsedUrl.hash = SHARE_PARAM_KEY + '=' + token
   return parsedUrl.toString()
 }

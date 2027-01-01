@@ -20,9 +20,9 @@ const links = [
 nav {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  background: #fafaf8;
+  background: #dedede;
   color: #171714;
-  border-block: 1px solid #171714;
+
   position: sticky;
   top: 0;
   z-index: 12;
@@ -42,7 +42,7 @@ button {
 }
 button:hover,
 button:focus-visible {
-  color: #ba3727;
+  background: var(--panel);
 }
 @media (max-width: 720px) {
   nav {

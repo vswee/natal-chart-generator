@@ -1,15 +1,17 @@
 /* Swiss UI pass: a strict grid, typographic hierarchy, and zero ornamental chrome. */
 
 :root {
-  --bg: #f4f3ef;
-  --panel: #fbfaf7;
-  --panel-strong: #ffffff;
-  --panel-strong-2: #ebeae6;
-  --border: #d2d0c9;
-  --border-strong: #a9a69d;
+  --bg: #ebebeb;
+  --panel: #fff;
+  --panel-strong: #f5f5f5;
+  --control: #eee;
+  --control-hover: #ddd;
+  --panel-strong-2: #e5e5e5;
+  --border: #ccc;
+  --border-strong: #999;
   --text: #11110f;
-  --muted: #686761;
-  --soft: #e6e5df;
+  --muted: #606060;
+  --soft: #e6e6e6;
   --accent: #e33d2f;
   --accent-soft: #f7d9d4;
   --success: #197b62;
@@ -58,7 +60,6 @@ a {
   margin-bottom: 28px;
   padding: 18px 0 24px;
   border: 0;
-  border-bottom: 2px solid var(--text);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -147,7 +148,7 @@ a {
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
   padding: 11px 12px;
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: 0;
   background: var(--panel);
   box-shadow: none;
@@ -157,7 +158,7 @@ a {
 
 .profile-button:hover,
 .profile-button:focus-visible {
-  border-color: var(--text);
+  background: var(--control-hover);
 }
 
 .profile-avatar {
@@ -190,10 +191,10 @@ a {
   width: min(330px, calc(100vw - 48px));
   gap: 14px;
   padding: 16px;
-  border: 1px solid var(--text);
+  border: 0;
   border-radius: 0;
   background: var(--panel);
-  box-shadow: 8px 8px 0 var(--accent);
+  box-shadow: 0 14px 48px rgb(0 0 0 / 12%);
   backdrop-filter: none;
 }
 
@@ -210,7 +211,7 @@ a {
 .profile-cache,
 .profile-birth-summary {
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
   background: var(--soft);
   box-shadow: none;
@@ -249,7 +250,7 @@ a {
 }
 
 .panel {
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
   background: var(--panel);
   box-shadow: none;
@@ -326,32 +327,33 @@ a {
 .select {
   min-height: 48px;
   padding: 0 12px;
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: 0;
-  background: var(--panel-strong);
+  background: var(--control);
   box-shadow: none;
   color: var(--text);
 }
 
 .input::placeholder {
-  color: #97958e;
+  color: var(--muted);
 }
 
 .input:hover,
 .select:hover {
-  border-color: var(--text);
+  background: var(--control-hover);
 }
 
 .input:focus,
 .select:focus {
-  border-color: var(--accent);
-  outline: 0;
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  background: var(--panel);
+  outline: 2px solid var(--text);
+  box-shadow: none;
 }
 
 .button,
 .subtle-button,
 .text-button {
+  border: 0;
   border-radius: 0;
   box-shadow: none;
 }
@@ -376,14 +378,13 @@ a {
 }
 
 .subtle-button {
-  border: 1px solid var(--border-strong);
-  background: transparent;
+  border: 0;
+  background: var(--soft);
   color: var(--text);
 }
 
 .subtle-button:hover {
-  border-color: var(--text);
-  background: var(--soft);
+  background: var(--control-hover);
   transform: none;
 }
 
@@ -399,7 +400,7 @@ a {
 
 .birth-form-form {
   grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.56fr);
-  gap: 0;
+  gap: 10px;
 }
 
 .birth-form-main {
@@ -423,7 +424,8 @@ a {
 .birth-form-rail {
   min-height: 100%;
   padding: 30px;
-  border-left: 1px solid var(--border);
+  background: var(--panel-strong);
+  border: 0;
 }
 
 .birth-form-rail-caption {
@@ -452,7 +454,7 @@ a {
 
 .birth-summary-compact {
   padding: 18px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
   background: var(--panel);
 }
@@ -471,10 +473,10 @@ a {
 
 .birth-form-modal-card,
 .modal-card {
-  border: 1px solid var(--text);
+  border: 0;
   border-radius: 0;
   background: var(--panel);
-  box-shadow: 10px 10px 0 var(--accent);
+  box-shadow: 0 14px 48px rgb(0 0 0 / 12%);
 }
 
 .simplified-chart,
@@ -529,9 +531,9 @@ a {
 
 .simple-share-theme {
   padding: 0;
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: 0;
-  background: transparent;
+  background: var(--control);
   box-shadow: none;
 }
 
@@ -562,7 +564,7 @@ a {
 .simple-prediction,
 .simple-partner-card,
 .simple-partner-score {
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
   background: var(--panel-strong);
   box-shadow: none;
@@ -582,7 +584,7 @@ a {
 
 .simple-core-grid,
 .simple-forecast-grid {
-  gap: 0;
+  gap: 10px;
 }
 
 .simple-core-card {
@@ -599,21 +601,20 @@ a {
 }
 
 .simple-highlight-list {
-  gap: 0;
+  gap: 10px;
   border: 0;
   background: transparent;
 }
 
 .simple-highlight {
-  padding: 15px 0;
+  padding: 16px;
   border: 0;
-  border-top: 1px solid var(--border);
   border-radius: 0;
-  background: transparent;
+  background: var(--control);
 }
 
 .simple-highlight:last-child {
-  border-bottom: 1px solid var(--border);
+  border: 0;
 }
 
 .daily-horoscope-header {
@@ -623,7 +624,7 @@ a {
 .daily-horoscope-meta,
 .daily-horoscope-chart,
 .daily-horoscope-card {
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
   background: var(--panel-strong);
   box-shadow: none;
@@ -639,9 +640,9 @@ a {
 }
 
 .daily-horoscope-chip {
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
-  background: transparent;
+  background: var(--control);
 }
 
 .daily-horoscope-tab {
@@ -656,7 +657,7 @@ a {
 .compare-grid,
 .distribution-grid,
 .relationship-grid {
-  gap: 0;
+  gap: 10px;
 }
 
 .meta-card,
@@ -674,7 +675,7 @@ a {
 .about-card,
 .aspect-item,
 .reading-item {
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
   background: var(--panel-strong);
   box-shadow: none;
@@ -734,9 +735,9 @@ a {
 .filter-chip,
 .house-button,
 .about-pill {
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
-  background: transparent;
+  background: var(--control);
 }
 
 .map-row {
@@ -749,7 +750,7 @@ a {
 }
 
 .map-circle {
-  border: 1px solid var(--text);
+  border: 0;
   border-radius: 50%;
   box-shadow: none;
 }
@@ -765,7 +766,7 @@ a {
 
 .chart-wheel-wrap {
   padding: 16px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
   background: var(--panel-strong);
 }
@@ -812,7 +813,7 @@ a {
 .table th,
 .table td {
   padding: 14px 18px;
-  border-bottom: 1px solid var(--border);
+  border: 0;
 }
 
 .table th {
@@ -833,8 +834,9 @@ a {
   grid-template-columns: 0.45fr 1fr;
   gap: 18px 42px;
   margin-top: 48px;
-  padding: 22px 0 0;
-  border-top: 2px solid var(--text);
+  padding: 22px;
+  background: var(--panel-strong-2);
+  border: 0;
   color: var(--muted);
   font-size: 0.78rem;
 }
@@ -851,16 +853,16 @@ a {
 .footer-link-button,
 .app-footer a {
   color: var(--text);
-  border-bottom-color: var(--border-strong);
+  border: 0;
+  text-decoration: underline;
 }
 
 .seo-section {
   display: grid;
-  gap: 0;
+  gap: 10px;
   margin-top: 48px;
   padding: 0;
   border: 0;
-  border-top: 2px solid var(--text);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -872,18 +874,16 @@ a {
 }
 
 .seo-grid {
-  gap: 0;
-  border-top: 1px solid var(--border);
-  border-left: 1px solid var(--border);
+  gap: 10px;
+  border: 0;
 }
 
 .seo-card {
   min-height: 150px;
   padding: 18px;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
-  background: transparent;
+  background: var(--panel);
   box-shadow: none;
 }
 
@@ -900,16 +900,15 @@ a {
 }
 
 .seo-faq {
-  gap: 0;
-  border-left: 1px solid var(--border);
+  gap: 10px;
+  border: 0;
 }
 
 .seo-faq-item {
   padding: 0 18px;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border: 0;
   border-radius: 0;
-  background: transparent;
+  background: var(--panel);
   box-shadow: none;
 }
 
@@ -938,12 +937,13 @@ a {
   .app-header.is-compact {
     grid-template-columns: 1fr;
     gap: 20px;
-    padding-top: 14px;
+    padding: 14px 0 0;
+    margin-bottom: 20px;
   }
 
   .profile-dock {
     justify-self: start;
-    width: min(100%, 340px);
+    width: 100%;
   }
 
   .hero-title,
@@ -957,16 +957,8 @@ a {
 
   .birth-form-rail {
     min-height: 0;
-    border-top: 1px solid var(--border);
+    border: 0;
     border-left: 0;
-  }
-
-  .meta-card + .meta-card,
-  .focus-card + .focus-card,
-  .gauge-card + .gauge-card,
-  .core-item + .core-item {
-    border-top: 0;
-    border-left: 1px solid var(--border);
   }
 
   .app-footer {
@@ -1067,5 +1059,86 @@ a {
     inset: 12px 12px auto;
     width: auto;
     max-height: calc(100dvh - 100px);
+  }
+}
+
+
+// Surface contrast separates groups without drawing a rule around each item.
+.profile-avatar,
+.profile-birth-summary-card,
+.daily-horoscope-header,
+.simple-empty-compare,
+.aspect-controls,
+.table tr,
+.advanced-accordion-summary,
+.advanced-accordion-body,
+.suggestion-list,
+.suggestion-button,
+.compatibility-section-card {
+  border: 0;
+}
+
+.panel .panel,
+.simple-empty-compare,
+.aspect-controls,
+.birth-advanced-panel,
+.suggestion-button:hover,
+.table tbody tr:nth-child(even) {
+  background: var(--panel-strong);
+}
+
+.panel .panel :is(.meta-card, .focus-card, .gauge-card, .relationship-card,
+  .compare-card, .present-card, .depth-card, .reading-item, .chart-wheel-wrap),
+.panel .panel .panel {
+  background: var(--panel);
+}
+
+.table th,
+.filter-chip,
+.legend-item,
+.daily-horoscope-chip,
+.depth-chip,
+.badge,
+.focus-tag,
+.present-tag,
+.house-button {
+  background: var(--soft);
+  color: var(--text);
+}
+
+.text-button.advanced-toggle {
+  background: var(--control);
+  padding: 10px 12px;
+  color: var(--text);
+}
+
+.text-button.advanced-toggle:hover,
+.filter-chip:hover,
+.house-button:hover,
+.advanced-accordion-summary:hover {
+  background: var(--control-hover);
+}
+
+.compare-card.is-active,
+.simple-partner-card.is-active,
+.filter-chip:has(input:checked) {
+  background: #d6d6d6;
+  font-weight: 700;
+}
+
+.input:disabled,
+.select:disabled {
+  background: var(--panel-strong);
+  opacity: .65;
+}
+
+.app-shell :is(button, summary, a, textarea, input, select):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .app-shell :is(button, input, select, textarea) {
+    outline: 1px solid ButtonText;
   }
 }

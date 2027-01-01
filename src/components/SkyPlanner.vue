@@ -278,8 +278,8 @@ watch([annualOpen, () => date.value.getFullYear()], async ([open, year], old, cl
 details > button {
   font: inherit;
   color: inherit;
-  background: transparent;
-  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  border: 0;
   min-height: 44px;
   cursor: pointer;
   padding: 6px 10px;
@@ -298,6 +298,7 @@ details > button {
   left: calc(50% - 2px);
   bottom: 4px;
 }
+.calendar button:hover, details > button:hover { background: var(--control-hover); }
 .calendar .marked {
   text-decoration: underline;
 }
@@ -307,8 +308,8 @@ details > button {
   color: white;
 }
 details {
-  border-top: 1px solid var(--border-strong);
-  padding-top: 16px;
+  background: var(--control);
+  padding: 16px;
 }
 details > * + * {
   margin-top: 14px;
@@ -319,6 +320,8 @@ label {
   cursor: pointer;
 }
 textarea {
+  background: var(--panel);
+  border: 0;
   font: inherit;
   padding: 14px;
   resize: vertical;

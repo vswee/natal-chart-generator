@@ -94,8 +94,8 @@ const items = computed(() =>
   gap: 15px;
 }
 article {
-  border-top: 1px solid var(--border-strong);
-  padding-top: 14px;
+  background: var(--panel);
+  padding: 14px;
   line-height: 1.5;
 }
 small {

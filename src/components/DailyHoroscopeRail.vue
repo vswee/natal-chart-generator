@@ -235,11 +235,12 @@ const refreshedLabel = computed(() => {
   font: inherit;
   font-size: clamp(11px, 2vw, 14px);
   color: inherit;
-  border: 1px solid var(--border-strong, #ccc);
-  border-radius: 12px;
-  background: transparent;
+  border: 0;
+  border-radius: 0;
+  background: var(--control);
   cursor: pointer;
 }
+.week-picker button:hover { background: var(--control-hover); }
 .week-picker button[aria-pressed=true] { background: #111; color: white; }
 @media (max-width: 820px) {
   .week-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }

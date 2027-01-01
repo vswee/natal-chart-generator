@@ -122,10 +122,24 @@
 
       <section v-if="chart" class="results-grid">
         <template v-if="chart">
+          <div v-if="chart.meta.timeAccuracy === 'unknown'" class="panel">
+            <div class="panel-inner">
+              <h2 class="section-title">Birth time unknown</h2>
+              <p class="section-copy">We use local noon to estimate planetary positions and forecasts. The Moon may change signs during the day, and aspect distances can shift. Add a birth time for houses, rising sign, compatibility and share cards.</p>
+            </div>
+          </div>
+          <p v-else-if="chart.meta.timeAccuracy === 'approximate'" class="note">Approximate birth time · Your rising sign, houses and Moon placement may change with the exact time.</p>
           <DailyHoroscopeRail :cards="dailyHoroscopeCards" :chart="chart" :profile-identity="profileIdentity"
             :refreshed-at="dailyHoroscopeRefreshedAt" :ideal-match-loading="idealMatchLoading" @go-share="scrollToShareSection"
             @go-advanced="openAdvancedViewFromDaily" @add-partner="openPartnerModal" @see-ideal-match="seeIdealMatch" />
 
+          <template v-if="chart.meta.timeAccuracy === 'unknown'">
+            <ChartWheel :interpretations="chart.interpretations" :placements="chart.placements" :aspects="chart.aspects" :cusps="chart.houseCusps" />
+            <PlacementTable :placements="chart.placements" />
+            <InterpretationPanel :items="chart.interpretations" />
+            <AspectList :aspects="chart.aspects" />
+          </template>
+          <template v-else>
           <SimplifiedChart ref="simplifiedChartRef" :chart="chart" :current-transits="currentTransits"
             :partner-reports="partnerReports" :resolved-location="resolvedLocation" :ideal-match-loading="idealMatchLoading"
             @media-generated="handleMediaGenerated" @add-partner="openPartnerModal" @see-ideal-match="seeIdealMatch"
@@ -170,7 +184,7 @@
 
                   <article class="meta-card">
                     <span class="meta-kicker">Time</span>
-                    <div class="meta-value">{{ chart.meta.time }}</div>
+                    <div class="meta-value">{{ profileBirthSummary.time }}</div>
                   </article>
 
                   <article class="meta-card">
@@ -210,7 +224,7 @@
                       <div class="map-meta">
                         <div class="map-meta-title">Birth data</div>
                         <div class="map-meta-copy">
-                          {{ chart.meta.date }} · {{ chart.meta.time }}
+                          {{ chart.meta.date }} · {{ profileBirthSummary.time }}
                         </div>
                         <div class="map-meta-copy">
                           {{ resolvedLocation.label }}.
@@ -266,7 +280,7 @@
                 </div>
 
                 <div class="summary-row">
-                  <ChartWheel :placements="chart.placements" :aspects="chart.aspects" :cusps="chart.houseCusps" />
+                  <ChartWheel ref="explorerRef" :interpretations="chart.interpretations" :placements="chart.placements" :aspects="chart.aspects" :cusps="chart.houseCusps" />
                   <div class="card-grid vertical">
                     <SummaryGauges :metrics="chart.metrics" />
                     <ElementModePanel :placements="chart.placements" />
@@ -357,6 +371,7 @@
               </div>
             </details>
           </div>
+          </template>
         </template>
       </section>
     </div>
@@ -885,6 +900,7 @@ const comparisonDetailRef = ref(null)
 const compatibilityAccordionRef = ref(null)
 const simplifiedChartRef = ref(null)
 const advancedEntryRef = ref(null)
+const explorerRef = ref(null)
 const isAdvancedView = ref(false)
 const savedBirthData = ref(null)
 const storedShareMedia = ref(null)
@@ -912,9 +928,10 @@ const profileBirthSummary = computed(() => {
 
   return {
     date: formatBirthDate(chartMeta?.date || birthData.date || ''),
-    time: chartMeta?.time || birthData.time || 'Time not set',
+    time: chartMeta?.timeAccuracy === 'unknown' ? 'Unknown' :
+      (chartMeta?.timeAccuracy === 'approximate' ? '≈ ' : '') + (chartMeta?.time || birthData.time || 'Time not set'),
     location: location?.label || birthData.address || 'Location not set',
-    houseSystem: formatHouseSystem(chartMeta?.houseSystem || birthData.houseSystem || 'placidus'),
+    houseSystem: chartMeta?.timeAccuracy === 'unknown' ? 'Unavailable' : formatHouseSystem(chartMeta?.houseSystem || birthData.houseSystem || 'placidus'),
     coordinates: formatCoordinates(chartMeta?.lat ?? location?.lat ?? birthData.lat, chartMeta?.lon ?? location?.lon ?? birthData.lon)
   }
 })
@@ -1011,7 +1028,6 @@ function createLocalDate(baseDate, offsetDays) {
 function formatShortDay(date) {
   try {
     return new Intl.DateTimeFormat(undefined, {
-      weekday: 'short',
       month: 'short',
       day: 'numeric'
     }).format(date)
@@ -1096,7 +1112,7 @@ function buildHoroscopeHeadline(dayKey, chartData, transits) {
   }
 
   const seed = `${dayKey}-${natalSun}-${moonSign}-${retrogrades}`
-  const pool = pools[dayKey] || pools.today
+  const pool = pools[dayKey] || pools.future
   const index = Array.from(seed).reduce((value, char) => value + char.charCodeAt(0), 0) % pool.length
   return pool[index]
 }
@@ -1106,7 +1122,11 @@ function buildHoroscopeCards(chartData, transitsList, baseDate) {
     { key: 'yesterday', label: 'Yesterday', offset: -1 },
     { key: 'today', label: 'Today', offset: 0 },
     { key: 'tomorrow', label: 'Tomorrow', offset: 1 },
-    { key: 'future', label: 'Next up', offset: 2 }
+    ...Array.from({ length: 5 }, (_, index) => ({
+      key: 'future-' + index,
+      label: createLocalDate(baseDate, index + 2).toLocaleDateString('en', { weekday: 'short' }),
+      offset: index + 2
+    }))
   ]
 
   return labels.map(({ key, label, offset }) => {
@@ -1159,7 +1179,7 @@ async function refreshDailyContext() {
   const now = new Date()
 
   try {
-    const dates = [-1, 0, 1, 2].map((offset) => createLocalDate(now, offset))
+    const dates = [-1, 0, 1, 2, 3, 4, 5, 6].map((offset) => createLocalDate(now, offset))
     const transits = await Promise.all(dates.map((date) => calculateCurrentTransits(chart.value, date)))
     if (token !== dailyRefreshToken) return
 
@@ -1178,7 +1198,7 @@ async function refreshDailyContext() {
 watch(
   () => [chart.value, activePartner.value],
   async ([baseChart, partner]) => {
-    if (!baseChart || !partner) {
+    if (!baseChart || baseChart.meta.timeAccuracy === 'unknown' || !partner) {
       compositeChart.value = null
       return
     }
@@ -1203,6 +1223,7 @@ function cloneStoredBirthData(formData) {
   return {
     date: formData.date || '',
     time: formData.time || '',
+    timeAccuracy: formData.timeAccuracy || 'exact',
     address: formData.address || '',
     houseSystem: formData.houseSystem || 'placidus',
     lat: formData.lat ?? '',
@@ -1526,6 +1547,7 @@ async function handleSubmit(formData) {
     const chartData = await calculateNatalChart({
       date: formData.date,
       time: formData.time,
+      timeAccuracy: formData.timeAccuracy,
       address: location.label,
       lat: location.lat,
       lon: location.lon,
@@ -1836,7 +1858,7 @@ async function scrollToShareSection() {
 async function openAdvancedViewFromDaily() {
   isAdvancedView.value = true
   await nextTick()
-  const target = getElementFromRef(pdfTarget.value) || getElementFromRef(advancedEntryRef.value)
+  const target = getElementFromRef(explorerRef.value) || getElementFromRef(advancedEntryRef.value)
   if (!target?.scrollIntoView) return
   target.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }

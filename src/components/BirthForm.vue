@@ -43,7 +43,13 @@
                       info
                     </button>
                   </div>
-                  <input id="birth-time" v-model="localForm.time" class="input" type="time" required />
+                  <input id="birth-time" v-model="localForm.time" class="input" type="time"
+                  :disabled="localForm.timeAccuracy === 'unknown'" required />
+                <select v-model="localForm.timeAccuracy" aria-label="Birth time accuracy" class="select">
+                  <option value="exact">Exact time</option>
+                  <option value="approximate">Approximate time</option>
+                  <option value="unknown">Time unknown</option>
+                </select>
                 </div>
               </div>
 
@@ -90,7 +96,7 @@
                       info
                     </button>
                   </div>
-                  <select id="house-system" v-model="localForm.houseSystem" class="select">
+                  <select id="house-system" :disabled="localForm.timeAccuracy === 'unknown'" v-model="localForm.houseSystem" class="select">
                     <option value="placidus">Placidus</option>
                     <option value="whole-sign">Whole Sign</option>
                     <option value="koch">Koch</option>
@@ -184,7 +190,13 @@
                     info
                   </button>
                 </div>
-                <input id="birth-time" v-model="localForm.time" class="input" type="time" required />
+                <input id="birth-time" v-model="localForm.time" class="input" type="time"
+                  :disabled="localForm.timeAccuracy === 'unknown'" required />
+                <select v-model="localForm.timeAccuracy" aria-label="Birth time accuracy" class="select">
+                  <option value="exact">Exact time</option>
+                  <option value="approximate">Approximate time</option>
+                  <option value="unknown">Time unknown</option>
+                </select>
               </div>
             </div>
 
@@ -231,7 +243,7 @@
                     info
                   </button>
                 </div>
-                <select id="house-system" v-model="localForm.houseSystem" class="select">
+                <select id="house-system" :disabled="localForm.timeAccuracy === 'unknown'" v-model="localForm.houseSystem" class="select">
                   <option value="placidus">Placidus</option>
                   <option value="whole-sign">Whole Sign</option>
                   <option value="koch">Koch</option>
@@ -371,7 +383,7 @@
           <ul class="modal-list">
             <li>Use a birth certificate or hospital record if available.</li>
             <li>If you only know a range, choose the middle as a rough estimate.</li>
-            <li>If the time is unknown, use 12:00 as a neutral placeholder.</li>
+            <li>Choose Time unknown to use a noon estimate without houses or rising sign.</li>
           </ul>
         </div>
       </div>
@@ -420,6 +432,7 @@ const emit = defineEmits(['submit', 'open-editor'])
 const localForm = reactive({
   date: '',
   time: '',
+  timeAccuracy: 'exact',
   address: '',
   houseSystem: 'placidus',
   lat: '',
@@ -446,6 +459,7 @@ const advancedOpen = computed(() => showAdvanced.value || localForm.useManualCoo
 function applySavedBirthData(data) {
   if (!data || typeof data !== 'object') {
     localForm.date = ''
+    localForm.timeAccuracy = 'exact'
     localForm.time = ''
     localForm.address = ''
     localForm.houseSystem = 'placidus'
@@ -457,6 +471,7 @@ function applySavedBirthData(data) {
   }
 
   localForm.date = data.date || ''
+  localForm.timeAccuracy = data.timeAccuracy || 'exact'
   localForm.time = data.time || ''
   localForm.address = data.address || ''
   localForm.houseSystem = data.houseSystem || 'placidus'
@@ -544,7 +559,7 @@ watch(
 )
 
 function submitForm() {
-  emit('submit', { ...localForm })
+  emit('submit', { ...localForm, time: localForm.timeAccuracy === 'unknown' ? '' : localForm.time })
   if (props.compactSummary) isEditingBirthInfo.value = false
 }
 
@@ -574,6 +589,7 @@ function fillExample() {
   searchError.value = ''
   selectedLocation.value = null
   localForm.date = '1990-01-05'
+  localForm.timeAccuracy = 'exact'
   localForm.time = '15:30'
   localForm.address = 'Port of Spain General Hospital, Trinidad and Tobago'
   localForm.houseSystem = 'placidus'

@@ -406,13 +406,14 @@ function buildInterpretationBlocks(placements, aspects, metrics) {
   return blocks.slice(0, 14)
 }
 
-export async function calculateNatalChart({ date, time, address, lat, lon, houseSystem, timeZoneOverride }) {
+export async function calculateNatalChart({ date, time, timeAccuracy = 'exact', address, lat, lon, houseSystem, timeZoneOverride }) {
   if (lat === undefined || lon === undefined) {
     throw new Error('Latitude and longitude are required to calculate a chart.')
   }
 
   const swe = await getSwissEph()
-  const components = parseDateTimeInput(date, time)
+  const unknown = timeAccuracy === 'unknown'
+  const components = parseDateTimeInput(date, unknown ? '12:00' : time)
   const timeZone = resolveTimeZoneWithOverride(lat, lon, timeZoneOverride)
   const { date: utcDate, offsetMinutes } = zonedTimeToUtc(components, timeZone)
 
@@ -424,7 +425,7 @@ export async function calculateNatalChart({ date, time, address, lat, lon, house
   )
 
   const systemCode = HOUSE_SYSTEMS[houseSystem] || HOUSE_SYSTEMS.placidus
-  const { cusps, ascmc } = swe.houses(jd, lat, lon, systemCode)
+  const { cusps, ascmc } = unknown ? { cusps: [] } : swe.houses(jd, lat, lon, systemCode)
   const normalisedCusps = normaliseCusps(cusps)
 
   const flags = swe.SEFLG_SWIEPH | swe.SEFLG_SPEED
@@ -436,15 +437,15 @@ export async function calculateNatalChart({ date, time, address, lat, lon, house
     return buildPlacement({
       body,
       longitude,
-      house: houseFromCusps(longitude, normalisedCusps),
+      house: unknown ? null : houseFromCusps(longitude, normalisedCusps),
       retrograde
     })
   })
 
-  const ascLongitude = normaliseDegrees(ascmc[swe.SE_ASC])
-  const mcLongitude = normaliseDegrees(ascmc[swe.SE_MC])
+  const ascLongitude = unknown ? null : normaliseDegrees(ascmc[swe.SE_ASC])
+  const mcLongitude = unknown ? null : normaliseDegrees(ascmc[swe.SE_MC])
 
-  placements.push(
+  if (!unknown) placements.push(
     buildPlacement({
       body: 'asc',
       longitude: ascLongitude,
@@ -482,7 +483,8 @@ export async function calculateNatalChart({ date, time, address, lat, lon, house
   return {
     meta: {
       date,
-      time,
+      time: unknown ? '' : time,
+      timeAccuracy,
       address,
       lat,
       lon,
@@ -532,7 +534,7 @@ export async function calculateCurrentTransits(natalChart, atDate = new Date()) 
 
   const flags = swe.SEFLG_SWIEPH | swe.SEFLG_SPEED
   let rawCusps = Array.isArray(natalChart.houseCusps) ? natalChart.houseCusps : []
-  if (rawCusps.length < 12) {
+  if (natalChart.meta.timeAccuracy !== 'unknown' && rawCusps.length < 12) {
     try {
       rawCusps = buildNatalHouseCusps(swe, natalChart.meta)
     } catch (error) {

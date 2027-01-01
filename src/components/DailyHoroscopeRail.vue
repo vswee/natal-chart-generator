@@ -3,8 +3,8 @@
     <div class="panel-inner daily-horoscope-rail-inner">
       <div class="daily-horoscope-header">
         <div>
-          <h2 class="section-title">Daily horoscope</h2>
-          <p class="section-copy">Today in focus, with the surrounding days kept close.</p>
+          <h2 class="section-title">Your week ahead</h2>
+          <p class="section-copy">Choose a day to explore how its transits connect with your chart.</p>
         </div>
 
         <div class="daily-horoscope-meta">
@@ -13,13 +13,19 @@
         </div>
       </div>
 
+      <div class="week-picker" role="group" aria-label="Forecast date">
+        <button v-for="card in cards" :key="card.key" type="button"
+          :aria-pressed="activeKey === card.key" @click="activeKey = card.key">
+          <strong>{{ card.dayLabel }}</strong>{{ card.dateLabel }}
+        </button>
+      </div>
       <div v-if="featuredCard && chart" class="daily-horoscope-feature">
         <div class="daily-horoscope-chart" aria-hidden="true">
           <CoStarStyleChartWheel :embedded="true" :show-chrome="false" :decorative="true" :placements="chart.placements"
             :aspects="chart.aspects" :cusps="chart.houseCusps" />
         </div>
 
-        <article class="daily-horoscope-card daily-horoscope-card--featured">
+        <article aria-live="polite" class="daily-horoscope-card daily-horoscope-card--featured">
           <div class="daily-horoscope-card-head">
             <div>
               <p class="daily-horoscope-day">{{ featuredCard.dayLabel }}</p>
@@ -44,12 +50,12 @@
             </span>
           </div>
 
-          <div class="daily-horoscope-actions" aria-label="Daily horoscope actions">
+          <div v-if="chart.meta.timeAccuracy !== 'unknown'" class="daily-horoscope-actions" aria-label="Daily horoscope actions">
             <button class="button daily-horoscope-action" type="button" @click="emit('go-share')">
               Share your chart
             </button>
             <button class="subtle-button daily-horoscope-action" type="button" @click="emit('go-advanced')">
-              Advanced view
+              Explore chart wheel
             </button>
             <button class="subtle-button daily-horoscope-action" type="button" @click="emit('add-partner')">
               Romance + compatibility
@@ -64,42 +70,6 @@
         </article>
       </div>
 
-      <div class="daily-horoscope-tabs" role="tablist" aria-label="Surrounding horoscope days">
-        <button v-for="card in timelineCards" :key="card.key" type="button" class="daily-horoscope-tab"
-          :class="{ 'is-active': activeKey === card.key }" :aria-selected="activeKey === card.key"
-          :tabindex="activeKey === card.key ? 0 : -1" @click="activeKey = card.key">
-          <span class="daily-horoscope-tab-label">{{ card.dayLabel }}</span>
-          <span class="daily-horoscope-tab-date">{{ card.dateLabel }}</span>
-        </button>
-      </div>
-
-      <div class="daily-horoscope-cards">
-        <article v-for="card in timelineCards" :key="card.key" class="daily-horoscope-card"
-          :class="{ 'is-active': activeKey === card.key }">
-          <div class="daily-horoscope-card-head">
-            <div>
-              <p class="daily-horoscope-day">{{ card.dayLabel }}</p>
-              <h3 class="daily-horoscope-title">{{ card.headline }}</h3>
-            </div>
-            <p class="daily-horoscope-date">{{ card.dateLabel }}</p>
-          </div>
-
-          <p class="daily-horoscope-copy">{{ card.copy }}</p>
-
-          <div v-if="chipItems(card).length" class="daily-horoscope-footer">
-            <span v-for="chip in chipItems(card)" :key="chip.key"
-              :class="['daily-horoscope-chip', chip.type ? `daily-horoscope-chip--${chip.type}` : '']">
-              <span v-if="chip.icon || chip.stateIcon" class="daily-horoscope-chip-icons" aria-hidden="true">
-                <AstroGlyph v-if="chip.icon" class="daily-horoscope-chip-icon" :kind="chip.iconKind || 'body'"
-                  :body="chip.icon" :size="chip.iconSize || 14" />
-                <AstroGlyph v-if="chip.stateIcon" class="daily-horoscope-chip-icon daily-horoscope-chip-icon--state"
-                  :kind="chip.stateIconKind || 'body'" :body="chip.stateIcon" :size="chip.stateIconSize || 11" />
-              </span>
-              <span class="daily-horoscope-chip-label">{{ chip.label }}</span>
-            </span>
-          </div>
-        </article>
-      </div>
     </div>
   </section>
 </template>
@@ -134,12 +104,11 @@ const props = defineProps({
 
 const emit = defineEmits(['go-share', 'go-advanced', 'add-partner', 'see-ideal-match'])
 
-const featuredCard = computed(() => props.cards.find((card) => card.key === 'today') || props.cards[0] || null)
-const timelineCards = computed(() => props.cards.filter((card) => card.key !== 'today').slice(0, 3))
+const featuredCard = computed(() => props.cards.find((card) => card.key === activeKey.value) || props.cards[0] || null)
 const idealMatchButtonBusy = ref(false)
 const idealMatchStateBusy = computed(() => idealMatchButtonBusy.value || props.idealMatchLoading)
 
-const activeKey = ref('yesterday')
+const activeKey = ref('today')
 
 function clearIdealMatchBusy() {
   idealMatchButtonBusy.value = false
@@ -193,16 +162,6 @@ function chipItems(card) {
 }
 
 watch(
-  timelineCards,
-  (cards) => {
-    if (!cards.some((card) => card.key === activeKey.value)) {
-      activeKey.value = cards[0]?.key || ''
-    }
-  },
-  { immediate: true, deep: true }
-)
-
-watch(
   () => props.idealMatchLoading,
   (value) => {
     if (value) {
@@ -228,3 +187,27 @@ const refreshedLabel = computed(() => {
   }
 })
 </script>
+
+<style scoped>
+.week-picker {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+.week-picker button {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  font: inherit;
+  font-size: clamp(11px, 2vw, 14px);
+  color: inherit;
+  border: 1px solid var(--border-strong, #ccc);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+.week-picker button[aria-pressed=true] { background: #111; color: white; }
+@media (max-width: 820px) {
+  .week-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+</style>

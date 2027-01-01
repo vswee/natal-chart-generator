@@ -4,7 +4,7 @@
       <div v-if="showChrome" class="chart-header">
         <div>
           <h2 class="section-title">Chart wheel</h2>
-          <p class="section-copy">Houses, placements and major aspects on one wheel.</p>
+          <p class="section-copy">Select a point or line to explore its meaning.</p>
         </div>
         <div class="chart-legend">
           <span class="legend-item legend-item--conjunction">
@@ -36,7 +36,7 @@
           :width="size"
           :height="size"
           :viewBox="`0 0 ${size} ${size}`"
-          :role="decorative ? undefined : 'img'"
+          :role="decorative ? undefined : 'group'"
           :aria-label="decorative ? undefined : 'Natal chart wheel'"
           :aria-hidden="decorative ? 'true' : undefined"
           @mouseleave="clearHover"
@@ -128,6 +128,7 @@
             <g v-for="aspect in aspectLines" :key="aspect.id">
               <line
                 class="aspect-line"
+                :style="selected === aspect.id || [aspect.aspect.bodyA, aspect.aspect.bodyB].includes(selected) ? { strokeWidth: 3, opacity: 1 } : {}"
                 :class="`aspect-line--${aspect.type}`"
                 :x1="aspect.from.x"
                 :y1="aspect.from.y"
@@ -140,6 +141,7 @@
                 :y1="aspect.from.y"
                 :x2="aspect.to.x"
                 :y2="aspect.to.y"
+                @click="showChrome && (selected = aspect.id)"
                 @mouseenter="setHover(aspect.title)"
                 @mouseleave="clearHover"
               />
@@ -151,6 +153,8 @@
               v-for="placement in placementPoints"
               :key="placement.body"
               class="placement-point"
+              :class="{ chosen: selected === placement.body }"
+              @click="showChrome && (selected = placement.body)"
             >
               <circle
                 class="placement-hit"
@@ -176,18 +180,32 @@
         </svg>
         <p v-if="showChrome" class="chart-note">{{ hoverText || defaultHoverText }}</p>
       </div>
+      <div v-if="showChrome" class="wheel-reading">
+        <select v-model="selected" class="select" aria-label="Explore chart">
+          <option value="">Explore your chart</option>
+          <optgroup label="Placements">
+            <option v-for="point in placementPoints" :key="point.body" :value="point.body">{{ point.title }}</option>
+          </optgroup>
+          <optgroup label="Aspects">
+            <option v-for="line in aspectLines" :key="line.id" :value="line.id">{{ line.title }}</option>
+          </optgroup>
+        </select>
+        <p aria-live="polite" class="section-copy">{{ reading }}</p>
+      </div>
     </div>
   </component>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { buildGenericPlacementInterpretation, buildGenericAspectInterpretation } from '../utils/interpretation-builder'
 import { getHouseMeaning } from '../utils/houses'
 import { normaliseDegrees, toTitleCase, SIGNS, SIGN_INFO } from '../utils/zodiac'
 import AstroGlyph from './AstroGlyph.vue'
 import ZodiacIcon from './ZodiacIcon.vue'
 
 const props = defineProps({
+  interpretations: { type: Array, default: () => [] },
   embedded: {
     type: Boolean,
     default: false
@@ -231,7 +249,21 @@ const houseLabelRadius = 35
 const placementRadius = 126
 const placementDegreeRadius = 102
 const aspectRadius = 92
-const defaultHoverText = 'Hover over a point or line for details.'
+const defaultHoverText = 'Tap a planet or aspect, or choose one below.'
+const selected = ref('')
+watch(() => props.placements, () => { selected.value = '' })
+const reading = computed(() => {
+  const block = props.interpretations.find(item => item.id.replaceAll(':', '-') === selected.value ||
+    item.id.split(':').length === 2 && item.id.startsWith(selected.value + ':'))
+  if (block?.summary) return block.summary
+  const placement = placementLookup.value.get(selected.value)
+  if (placement) {
+    const { summary, text } = buildGenericPlacementInterpretation(placement)
+    return summary + ' ' + text
+  }
+  const line = aspectLines.value.find(item => item.id === selected.value)
+  return line ? buildGenericAspectInterpretation(line.aspect).summary : ''
+})
 const hoverText = ref('')
 const isCostarVariant = computed(() => props.variant === 'costar')
 
@@ -256,7 +288,7 @@ const houseCusps = computed(() => {
     : []
   if (raw.length >= 13) return raw.slice(1)
   if (raw.length === 12) return raw
-  return Array.from({ length: 12 }, (_, index) => index * 30)
+  return []
 })
 
 const rotation = computed(() => {
@@ -439,6 +471,7 @@ const aspectLines = computed(() => {
 
       return {
         id: `${aspect.bodyA}-${aspect.type}-${aspect.bodyB}`,
+        aspect,
         type: aspect.type,
         from,
         to,
@@ -465,3 +498,9 @@ function setHouseHover(house) {
   setHover(`${meaning.title} — ${meaning.body}`)
 }
 </script>
+
+<style scoped>
+.wheel-reading { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
+.wheel-reading select { width: 100%; min-width: 0; }
+.chosen .placement-hit { stroke: currentColor; fill: #f9df96; }
+</style>

@@ -6,7 +6,7 @@
           <span class="brand-dot"></span>
           Natal chart app by Flat 18
         </div>
-        <h1 class="hero-title">Free Natal Chart Calculator</h1>
+        <h1 class="hero-title">Natal Chart</h1>
         <p class="hero-copy">
           A precise birth chart calculator for natal charts, synastry, compatibility, and transits.
           <span v-if="!chart">Enter your birth details to begin with a clean chart reading.</span>
@@ -395,7 +395,7 @@
 
       <div class="seo-grid">
         <article class="seo-card">
-          <h3>Free natal chart calculator</h3>
+          <h3>Your birth chart</h3>
           <p>
             Enter your birth date, time, and birthplace to generate a natal chart with planets, signs, houses, aspects,
             and a readable summary of the core placements.
@@ -436,8 +436,8 @@
           <p>Yes. The compatibility section compares two charts and highlights the relationship patterns between them.</p>
         </details>
         <details class="seo-faq-item">
-          <summary>Does this work as a free birth chart report?</summary>
-          <p>Yes. The app is positioned as a free natal chart calculator with readings, transits, and shareable outputs.</p>
+          <summary>Do I need an account?</summary>
+          <p>No. You can create and save your chart in this browser without signing up.</p>
         </details>
         <details class="seo-faq-item">
           <summary>Why do search engines care about this copy?</summary>
